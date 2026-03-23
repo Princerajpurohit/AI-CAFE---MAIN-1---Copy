@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Café</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Syne:wght@400;500;700;800&family=IBM+Plex+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:#0f0d0b;--ink2:#1c1814;--ink3:#2a2420;
+  --warm:#f5f0e8;--warm2:#ede6d8;--warm3:#e2d8c6;
+  --amber:#c8822a;--amber-pale:#f5deb3;
+  --sage:#4a6741;--dim:#7a6e62;--dimmer:#a89d92;
+  --divider:rgba(200,130,42,0.18);
+  --card-bg:#1e1a15;--card-brd:rgba(200,130,42,0.12);
+  --err:#e74c3c;--ok:#27ae60;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--ink);color:var(--warm);font-family:'Syne',sans-serif;font-weight:400;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");pointer-events:none;z-index:999;opacity:.7;mix-blend-mode:overlay;}
+
+/* ── PAGES ── */
+.page{display:none;min-height:100vh;}
+.page.active{display:block;}
+#page-auth{display:none;}
+#page-auth.active{display:flex;min-height:100vh;}
+#page-directory.active{display:block;}
+
+/* ══ AUTH LAYOUT ══ */
+.split{display:flex;width:100%;min-height:100vh;}
+
+/* left panel */
+.left-panel{flex:1;position:relative;background:var(--ink2);border-right:1px solid var(--divider);display:flex;flex-direction:column;justify-content:space-between;padding:40px 48px;overflow:hidden;}
+.ghost-text{position:absolute;bottom:-40px;left:-20px;font-family:'Playfair Display',serif;font-size:clamp(160px,22vw,280px);font-weight:900;color:transparent;-webkit-text-stroke:1px rgba(200,130,42,0.08);line-height:1;user-select:none;pointer-events:none;letter-spacing:-10px;}
+.glow-blob{position:absolute;top:20%;left:30%;width:400px;height:400px;background:radial-gradient(ellipse,rgba(200,130,42,0.07) 0%,transparent 70%);border-radius:50%;pointer-events:none;animation:blobPulse 6s ease-in-out infinite;}
+@keyframes blobPulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.15) translate(-20px,10px);opacity:.7;}}
+.brand-kicker{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:4px;text-transform:uppercase;color:var(--amber);margin-bottom:10px;}
+.brand-name{font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;color:var(--warm);letter-spacing:-1px;}
+.brand-name em{font-style:italic;font-weight:400;color:var(--amber);}
+.left-headline h2{font-family:'Playfair Display',serif;font-size:clamp(2.2rem,4vw,3.6rem);font-weight:900;line-height:1;letter-spacing:-2px;color:var(--warm);margin-bottom:20px;}
+.left-headline h2 em{font-style:italic;font-weight:400;color:var(--amber);}
+.left-headline p{font-size:13px;color:var(--dim);line-height:1.7;max-width:320px;}
+.tool-strip{display:flex;gap:28px;margin-top:32px;}
+.t-num{font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;color:var(--amber);line-height:1;}
+.t-label{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);margin-top:3px;}
+.quote-block{border-left:2px solid var(--amber);padding-left:16px;}
+.quote-text{font-family:'Playfair Display',serif;font-style:italic;font-size:14px;color:var(--dimmer);line-height:1.6;}
+.quote-attr{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:2px;color:var(--dim);text-transform:uppercase;margin-top:8px;}
+
+/* right form panel */
+.right-panel{width:480px;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;padding:52px;position:relative;background:var(--ink);}
+.top-meta{position:absolute;top:28px;right:48px;font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--dim);}
+
+/* tab switcher */
+.auth-tabs{display:flex;gap:4px;margin-bottom:28px;background:var(--card-bg);border:1px solid var(--card-brd);border-radius:999px;padding:4px;}
+.auth-tab{flex:1;padding:9px;border-radius:999px;border:none;background:transparent;color:var(--dim);font-family:'Syne',sans-serif;font-size:12px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.auth-tab.active{background:var(--amber);color:var(--ink);}
+
+/* form title */
+.form-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:4px;text-transform:uppercase;color:var(--amber);margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+.form-eyebrow::before{content:'';display:block;width:18px;height:1px;background:var(--amber);}
+.form-title{font-family:'Playfair Display',serif;font-size:2.4rem;font-weight:900;letter-spacing:-2px;line-height:1;color:var(--warm);margin-bottom:24px;}
+.form-title em{font-style:italic;font-weight:400;color:var(--amber);}
+
+/* fields */
+.form{display:flex;flex-direction:column;gap:16px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field label{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--dimmer);}
+.input-wrap{position:relative;}
+.input-wrap input{width:100%;padding:13px 48px 13px 18px;background:#161210;border:1.5px solid rgba(200,130,42,0.14);border-radius:999px;color:var(--warm);font-family:'Syne',sans-serif;font-size:14px;font-weight:400;outline:none;transition:border-color .22s,box-shadow .22s;}
+.input-wrap input::placeholder{color:var(--dim);font-size:13px;}
+.input-wrap input:focus{border-color:rgba(200,130,42,0.5);box-shadow:0 0 0 3px rgba(200,130,42,0.08);}
+.input-wrap input.is-err{border-color:rgba(231,76,60,0.6)!important;box-shadow:0 0 0 3px rgba(231,76,60,0.08)!important;}
+.input-wrap input.is-ok{border-color:rgba(39,174,96,0.5);box-shadow:0 0 0 3px rgba(39,174,96,0.07);}
+.eye-btn{position:absolute;right:16px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--dim);font-size:15px;padding:0;transition:color .2s;}
+.eye-btn:hover{color:var(--amber);}
+
+/* field messages */
+.field-msg{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.5px;padding-left:16px;margin-top:2px;display:none;}
+.field-msg.show{display:block;}
+.field-msg.err{color:var(--err);}
+.field-msg.ok{color:var(--ok);}
+
+/* global alert */
+.alert-box{padding:12px 18px;border-radius:14px;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.5px;display:none;margin-bottom:4px;}
+.alert-box.show{display:block;}
+.alert-box.err{background:rgba(231,76,60,0.1);border:1px solid rgba(231,76,60,0.3);color:#f1948a;}
+.alert-box.ok{background:rgba(39,174,96,0.1);border:1px solid rgba(39,174,96,0.3);color:#82e0aa;}
+
+/* submit */
+.submit-btn{width:100%;padding:14px;background:var(--amber);border:none;border-radius:999px;color:var(--ink);font-family:'Syne',sans-serif;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:background .22s,transform .18s,box-shadow .22s;box-shadow:0 4px 20px rgba(200,130,42,0.3);margin-top:4px;}
+.submit-btn:hover:not(:disabled){background:var(--amber-pale);transform:translateY(-2px);box-shadow:0 8px 32px rgba(200,130,42,0.45);}
+.submit-btn:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+
+/* success screen */
+.success-screen{flex-direction:column;align-items:center;text-align:center;gap:16px;padding:20px 0;}
+.success-icon{width:70px;height:70px;background:rgba(200,130,42,0.12);border:1px solid rgba(200,130,42,0.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;animation:scaleIn .5s cubic-bezier(.16,1,.3,1);}
+.success-title{font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;color:var(--warm);letter-spacing:-1px;}
+.success-sub{font-size:13px;color:var(--dim);line-height:1.6;}
+.go-btn{background:var(--amber);color:var(--ink);padding:13px 28px;border-radius:999px;font-family:'Syne',sans-serif;font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;border:none;cursor:pointer;box-shadow:0 4px 20px rgba(200,130,42,0.3);transition:transform .18s,box-shadow .18s;margin-top:8px;}
+.go-btn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(200,130,42,0.4);}
+
+/* footer note */
+.auth-foot{margin-top:20px;text-align:center;font-size:11px;color:var(--dim);}
+.auth-foot a{color:var(--amber);text-decoration:none;cursor:pointer;}
+
+/* ══ DIRECTORY ══ */
+header{position:relative;padding:0 48px;border-bottom:1px solid var(--divider);overflow:hidden;}
+.hero-bg-text{position:absolute;right:-20px;top:-30px;font-family:'Playfair Display',serif;font-size:clamp(180px,28vw,320px);font-weight:900;color:transparent;-webkit-text-stroke:1px rgba(200,130,42,0.07);user-select:none;line-height:1;pointer-events:none;}
+.header-top{display:flex;align-items:center;justify-content:space-between;padding:28px 0 20px;border-bottom:1px solid var(--divider);gap:12px;}
+.site-kicker{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:var(--amber);font-weight:700;}
+.header-user{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:1px;}
+.header-user span{color:var(--amber);}
+.signout-btn{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink);background:var(--amber);padding:8px 20px;border-radius:999px;border:none;cursor:pointer;box-shadow:0 2px 12px rgba(200,130,42,0.35);transition:background .2s,transform .18s;white-space:nowrap;}
+.signout-btn:hover{background:var(--amber-pale);transform:translateY(-1px);}
+.hero{display:grid;grid-template-columns:1fr auto;gap:40px;align-items:end;padding:40px 0 44px;}
+.hero-label{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:10px;}
+.hero-label::before{content:'';display:block;width:20px;height:1px;background:var(--amber);}
+h1{font-family:'Playfair Display',serif;font-weight:900;font-size:clamp(3.6rem,8vw,7rem);line-height:.95;letter-spacing:-3px;color:var(--warm);}
+h1 .italic{font-style:italic;font-weight:400;color:var(--amber);}
+h1 .small-line{display:block;font-size:clamp(1.4rem,3vw,2.6rem);font-weight:400;font-style:italic;color:var(--dimmer);letter-spacing:-1px;margin-top:6px;}
+.hero-right{text-align:right;padding-bottom:8px;}
+.hero-stat-big{font-family:'Playfair Display',serif;font-size:clamp(3rem,6vw,5.5rem);font-weight:700;line-height:1;color:var(--amber);}
+.hero-stat-label{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--dim);margin-top:4px;}
+.controls{display:flex;align-items:center;gap:16px;padding:28px 48px;border-bottom:1px solid var(--divider);flex-wrap:wrap;}
+.search-wrap{position:relative;flex:0 0 300px;}
+.s-icon{position:absolute;left:18px;top:50%;transform:translateY(-50%);color:var(--dim);font-size:15px;pointer-events:none;}
+#search{width:100%;padding:11px 20px 11px 46px;background:var(--card-bg);border:1px solid var(--card-brd);border-radius:999px;color:var(--warm);font-family:'Syne',sans-serif;font-size:13px;outline:none;transition:border-color .2s,box-shadow .2s;}
+#search::placeholder{color:var(--dim);font-size:12px;}
+#search:focus{border-color:rgba(200,130,42,0.4);box-shadow:0 0 0 3px rgba(200,130,42,0.07);}
+.ctrl-sep{width:1px;height:32px;background:var(--divider);flex-shrink:0;}
+.filters{display:flex;gap:6px;flex-wrap:wrap;}
+.btn{background:transparent;border:1px solid rgba(200,130,42,0.18);color:var(--dim);padding:7px 16px;border-radius:999px;cursor:pointer;font-family:'Syne',sans-serif;font-size:11px;font-weight:500;letter-spacing:1px;text-transform:uppercase;transition:all .18s;white-space:nowrap;}
+.btn:hover{color:var(--warm2);border-color:rgba(200,130,42,0.35);background:rgba(200,130,42,0.06);}
+.btn.active{background:var(--amber);border-color:var(--amber);color:var(--ink);font-weight:700;}
+.live-count{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--dim);white-space:nowrap;}
+.live-count span{color:var(--amber);}
+.grid-wrap{padding:32px 48px 80px;}
+.cat-section-head{display:flex;align-items:center;gap:16px;margin:40px 0 18px;}
+.cat-section-head:first-child{margin-top:0}
+.cat-head-label{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:700;font-style:italic;color:var(--warm3);letter-spacing:-.5px;}
+.cat-head-line{flex:1;height:1px;background:linear-gradient(to right,var(--divider),transparent);}
+.cat-head-count{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:1px;}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}
+.card{background:var(--card-bg);border:1px solid var(--card-brd);border-radius:20px;padding:22px 22px 18px;position:relative;transition:transform .25s cubic-bezier(.16,1,.3,1),border-color .25s,box-shadow .25s;opacity:0;animation:popIn .4s forwards;}
+.card::before{content:'';position:absolute;top:0;left:16px;right:16px;height:1px;background:linear-gradient(to right,transparent,rgba(255,255,255,0.06),transparent);border-radius:999px;}
+.card:hover{transform:translateY(-5px);border-color:rgba(200,130,42,0.28);box-shadow:0 20px 48px rgba(0,0,0,.6);}
+.card-top{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.logo-wrap{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;}
+.logo{width:24px;height:24px;object-fit:contain;border-radius:50%;}
+.card-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--warm);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.free-pill{font-family:'IBM Plex Mono',monospace;font-size:8.5px;letter-spacing:1.5px;text-transform:uppercase;color:var(--sage);border:1px solid rgba(74,103,65,0.4);border-radius:999px;padding:3px 9px;background:rgba(74,103,65,0.08);flex-shrink:0;}
+.card-desc{font-size:12.5px;color:var(--dim);line-height:1.65;font-weight:400;margin-bottom:16px;}
+.card-foot{display:flex;align-items:center;justify-content:space-between;border-top:1px solid rgba(255,255,255,0.05);padding-top:14px;}
+.card-cat{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:1.8px;text-transform:uppercase;color:rgba(200,130,42,0.55);}
+.open-link{text-decoration:none;font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:1px;color:var(--amber);display:flex;align-items:center;gap:5px;transition:gap .18s,color .18s;}
+.open-link:hover{gap:9px;color:var(--amber-pale);}
+.no-res{padding:80px 0;text-align:center;color:var(--dim);font-size:14px;}
+.no-res strong{color:var(--warm2);}
+footer{border-top:1px solid var(--divider);padding:24px 48px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+.foot-left{font-family:'Playfair Display',serif;font-style:italic;font-size:15px;color:var(--dimmer);}
+.foot-right{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:1px;}
+
+@keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes scaleIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.anim{opacity:0;animation:fadeUp .6s cubic-bezier(.16,1,.3,1) forwards;}
+.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}.d5{animation-delay:.40s}
+
+@media(max-width:900px){.left-panel{display:none;}.right-panel{width:100%;padding:40px 28px;}}
+@media(max-width:768px){header,.controls,.grid-wrap,footer{padding-left:20px;padding-right:20px;}.hero{grid-template-columns:1fr;}.hero-bg-text{display:none;}.search-wrap{flex:1 1 100%;}.ctrl-sep{display:none;}.live-count{margin-left:0;width:100%;}.grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════
+     AUTH PAGE
+════════════════════════════ -->
+<div id="page-auth" class="page">
+<div class="split">
+
+  <!-- LEFT -->
+  <div class="left-panel">
+    <div class="glow-blob"></div>
+    <div class="ghost-text">AI</div>
+    <div>
+      <div class="brand-kicker">The Directory</div>
+      <div class="brand-name">AI <em>Café</em> ☕</div>
+    </div>
+    <div class="left-headline">
+      <h2>Every great<br>tool, <em>one place.</em></h2>
+      <p>38 hand-picked AI tools across 8 categories. No noise, no affiliate links.</p>
+      <div class="tool-strip">
+        <div><div class="t-num">38</div><div class="t-label">Tools</div></div>
+        <div><div class="t-num">8</div><div class="t-label">Categories</div></div>
+        <div><div class="t-num">20+</div><div class="t-label">Free</div></div>
+      </div>
+    </div>
+    <div class="quote-block">
+      <div class="quote-text">"The only AI directory that doesn't feel like it was made by an AI."</div>
+      <div class="quote-attr">— A happy reader, probably</div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right-panel">
+    <div class="top-meta">Vol. 01 · 2025</div>
+
+    <!-- TABS -->
+    <div class="auth-tabs anim d1">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Sign In</button>
+      <button class="auth-tab" id="tab-signup" onclick="switchTab('signup')">Create Account</button>
+    </div>
+
+    <!-- ── LOGIN FORM ── -->
+    <div id="view-login">
+      <div class="form-eyebrow anim d2">Welcome back</div>
+      <div class="form-title anim d3">Sign <em>In.</em></div>
+
+      <div class="alert-box err" id="login-alert"></div>
+
+      <div class="form anim d4">
+        <div class="field">
+          <label>Email</label>
+          <div class="input-wrap">
+            <input type="email" id="li-email" placeholder="your@email.com" autocomplete="email">
+          </div>
+          <span class="field-msg err" id="li-email-msg"></span>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <div class="input-wrap">
+            <input type="password" id="li-pass" placeholder="Your password" autocomplete="current-password">
+            <button class="eye-btn" type="button" onclick="togglePw('li-pass',this)">👁</button>
+          </div>
+          <span class="field-msg err" id="li-pass-msg"></span>
+        </div>
+        <button class="submit-btn" id="li-btn" onclick="handleLogin()">Enter the Café →</button>
+      </div>
+
+      <div class="auth-foot anim d5">
+        No account? <a onclick="switchTab('signup')">Create one free →</a>
+      </div>
+    </div>
+
+    <!-- ── SIGNUP FORM ── -->
+    <div id="view-signup" style="display:none;">
+      <div class="form-eyebrow anim d2">Join for free</div>
+      <div class="form-title anim d3">Create<br><em>Account.</em></div>
+
+      <div class="alert-box err" id="signup-alert"></div>
+
+      <div class="form anim d4">
+        <div class="field">
+          <label>Full Name</label>
+          <div class="input-wrap">
+            <input type="text" id="su-name" placeholder="Your name" autocomplete="name">
+          </div>
+          <span class="field-msg err" id="su-name-msg"></span>
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <div class="input-wrap">
+            <input type="email" id="su-email" placeholder="your@email.com" autocomplete="email">
+          </div>
+          <span class="field-msg err" id="su-email-msg"></span>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <div class="input-wrap">
+            <input type="password" id="su-pass" placeholder="Min. 8 characters" autocomplete="new-password">
+            <button class="eye-btn" type="button" onclick="togglePw('su-pass',this)">👁</button>
+          </div>
+          <span class="field-msg err" id="su-pass-msg"></span>
+        </div>
+        <div class="field">
+          <label>Confirm Password</label>
+          <div class="input-wrap">
+            <input type="password" id="su-pass2" placeholder="Repeat password" autocomplete="new-password">
+            <button class="eye-btn" type="button" onclick="togglePw('su-pass2',this)">👁</button>
+          </div>
+          <span class="field-msg err" id="su-pass2-msg"></span>
+        </div>
+        <button class="submit-btn" id="su-btn" onclick="handleSignup()">Create My Account →</button>
+      </div>
+
+      <div class="auth-foot anim d5">
+        Already have an account? <a onclick="switchTab('login')">Sign in →</a>
+      </div>
+    </div>
+
+    <!-- ── SUCCESS ── -->
+    <div class="success-screen" id="view-success" style="display:none;">
+      <div class="success-icon">☕</div>
+      <div class="success-title" id="success-title">You're in!</div>
+      <div class="success-sub" id="success-sub">Welcome to AI Café.</div>
+      <button class="go-btn" onclick="goToDirectory()">Browse the Directory →</button>
+    </div>
+
+  </div><!-- /right-panel -->
+</div>
+</div>
+
+<!-- ════════════════════════════
+     DIRECTORY PAGE
+════════════════════════════ -->
+<div id="page-directory" class="page">
+  <header>
+    <div class="hero-bg-text">AI</div>
+    <div class="header-top">
+      <div class="site-kicker">AI Café ☕</div>
+      <div class="header-user">Logged in as <span id="dir-user-email">—</span></div>
+      <button class="signout-btn" onclick="handleSignOut()">Sign Out</button>
+    </div>
+    <div class="hero">
+      <div class="hero-left">
+        <div class="hero-label">The Directory</div>
+        <h1>The Best<br><span class="italic">AI Tools</span><span class="small-line">you should actually use.</span></h1>
+      </div>
+      <div class="hero-right">
+        <div class="hero-stat-big" id="hstat">38</div>
+        <div class="hero-stat-label">Tools Curated</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="search-wrap">
+      <span class="s-icon">⌕</span>
+      <input type="text" id="search" placeholder="Search anything…" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="ctrl-sep"></div>
+    <div class="filters">
+      <button class="btn active" onclick="setCategory('All',this)">All</button>
+      <button class="btn" onclick="setCategory('Chat',this)">Chat</button>
+      <button class="btn" onclick="setCategory('Image',this)">Image</button>
+      <button class="btn" onclick="setCategory('Code',this)">Code</button>
+      <button class="btn" onclick="setCategory('Video',this)">Video</button>
+      <button class="btn" onclick="setCategory('Writing',this)">Writing</button>
+      <button class="btn" onclick="setCategory('Audio',this)">Audio</button>
+      <button class="btn" onclick="setCategory('Productivity',this)">Productivity</button>
+      <button class="btn" onclick="setCategory('Research',this)">Research</button>
+    </div>
+    <div class="live-count"><span id="lcount">38</span> tools</div>
+  </div>
+
+  <div class="grid-wrap" id="grid-wrap"></div>
+
+  <footer>
+    <div class="foot-left">AI Café — a curated directory ☕</div>
+    <div class="foot-right">© 2025 · hand-picked, not generated</div>
+  </footer>
+</div>
+
+<!-- ════════════════════════════
+     SCRIPT
+════════════════════════════ -->
+<script>
+/* ─── STORAGE HELPERS ─── */
+function getAccounts() {
+  try { return JSON.parse(localStorage.getItem('aicafe_accounts') || '{}'); } catch(e) { return {}; }
+}
+function saveAccounts(obj) {
+  try { localStorage.setItem('aicafe_accounts', JSON.stringify(obj)); } catch(e) {}
+}
+function getSession() {
+  try { return localStorage.getItem('aicafe_session') || ''; } catch(e) { return ''; }
+}
+function setSession(email) {
+  try { localStorage.setItem('aicafe_session', email.toLowerCase().trim()); } catch(e) {}
+}
+function clearSession() {
+  try { localStorage.removeItem('aicafe_session'); } catch(e) {}
+}
+
+/* ─── PAGE ROUTING ─── */
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+  document.getElementById('page-' + name).classList.add('active');
+}
+
+function goToDirectory() {
+  var email = getSession();
+  document.getElementById('dir-user-email').textContent = email || '—';
+  showPage('directory');
+  render();
+}
+
+/* ─── TAB SWITCH ─── */
+function switchTab(tab) {
+  document.getElementById('view-login').style.display  = tab === 'login'  ? 'block' : 'none';
+  document.getElementById('view-signup').style.display = tab === 'signup' ? 'block' : 'none';
+  document.getElementById('view-success').style.display = 'none';
+  document.getElementById('tab-login').classList.toggle('active',  tab === 'login');
+  document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+  clearAllErrors();
+}
+
+/* ─── UTILS ─── */
+function togglePw(id, btn) {
+  var el = document.getElementById(id);
+  if (el.type === 'password') { el.type = 'text';     btn.textContent = '🙈'; }
+  else                        { el.type = 'password'; btn.textContent = '👁'; }
+}
+
+function setFieldErr(inputId, msgId, msg) {
+  var inp = document.getElementById(inputId);
+  var msg_el = document.getElementById(msgId);
+  inp.classList.add('is-err');
+  inp.classList.remove('is-ok');
+  msg_el.textContent = msg;
+  msg_el.className = 'field-msg err show';
+}
+function setFieldOk(inputId, msgId) {
+  var inp = document.getElementById(inputId);
+  var msg_el = document.getElementById(msgId);
+  inp.classList.remove('is-err');
+  inp.classList.add('is-ok');
+  msg_el.className = 'field-msg';
+}
+function clearField(inputId, msgId) {
+  var inp = document.getElementById(inputId);
+  var msg_el = document.getElementById(msgId);
+  inp.classList.remove('is-err','is-ok');
+  msg_el.className = 'field-msg';
+}
+function showAlert(id, msg) {
+  var el = document.getElementById(id);
+  el.textContent = '⚠ ' + msg;
+  el.className = 'alert-box err show';
+}
+function clearAlert(id) {
+  document.getElementById(id).className = 'alert-box err';
+}
+function clearAllErrors() {
+  ['li-email','li-pass'].forEach(function(id){ clearField(id, id+'-msg'); });
+  ['su-name','su-email','su-pass','su-pass2'].forEach(function(id){ clearField(id, id+'-msg'); });
+  clearAlert('login-alert'); clearAlert('signup-alert');
+}
+
+function isValidEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim()); }
+
+function setLoading(btnId, loading, text) {
+  var btn = document.getElementById(btnId);
+  btn.disabled = loading;
+  btn.textContent = loading ? 'Please wait…' : text;
+  btn.style.opacity = loading ? '.65' : '1';
+}
+
+/* ─── HANDLE LOGIN ─── */
+function handleLogin() {
+  clearAllErrors();
+  var emailRaw = document.getElementById('li-email').value;
+  var passRaw  = document.getElementById('li-pass').value;
+  var email    = emailRaw.trim().toLowerCase();
+  var pass     = passRaw.trim();
+  var valid    = true;
+
+  if (!email) {
+    setFieldErr('li-email','li-email-msg','Email is required.'); valid = false;
+  } else if (!isValidEmail(email)) {
+    setFieldErr('li-email','li-email-msg','Enter a valid email address.'); valid = false;
+  } else {
+    setFieldOk('li-email','li-email-msg');
+  }
+
+  if (!pass) {
+    setFieldErr('li-pass','li-pass-msg','Password is required.'); valid = false;
+  } else {
+    setFieldOk('li-pass','li-pass-msg');
+  }
+
+  if (!valid) return;
+
+  setLoading('li-btn', true, 'Enter the Cafe...');
+
+  setTimeout(function() {
+    var accounts = getAccounts();
+    // KEY is always lowercase trimmed email
+    var key = email; // already lowercased + trimmed above
+
+    console.log('LOGIN attempt - key:', key);
+    console.log('All stored keys:', Object.keys(accounts));
+
+    if (!accounts[key]) {
+      setLoading('li-btn', false, 'Enter the Café →');
+      setFieldErr('li-email','li-email-msg','No account found with this email.');
+      showAlert('login-alert', 'Account does not exist. Please create an account first.');
+      return;
+    }
+    if (accounts[key].password !== pass) {
+      setLoading('li-btn', false, 'Enter the Café →');
+      setFieldErr('li-pass','li-pass-msg','Incorrect password.');
+      showAlert('login-alert', 'Wrong password. Please try again.');
+      return;
+    }
+
+    // SUCCESS
+    setSession(key);
+    document.getElementById('view-login').style.display = 'none';
+    document.getElementById('view-success').style.display = 'flex';
+    document.getElementById('success-title').textContent = 'Welcome back!';
+    document.getElementById('success-sub').textContent = 'Good to see you, ' + accounts[key].name + ' !';
+  }, 600);
+}
+
+/* ─── HANDLE SIGNUP ─── */
+function handleSignup() {
+  clearAllErrors();
+  var name  = document.getElementById('su-name').value.trim();
+  var email = document.getElementById('su-email').value.trim().toLowerCase();
+  var pass  = document.getElementById('su-pass').value.trim();
+  var pass2 = document.getElementById('su-pass2').value.trim();
+  var valid = true;
+
+  if (!name) {
+    setFieldErr('su-name','su-name-msg','Your name is required.'); valid = false;
+  } else { setFieldOk('su-name','su-name-msg'); }
+
+  if (!email) {
+    setFieldErr('su-email','su-email-msg','Email is required.'); valid = false;
+  } else if (!isValidEmail(email)) {
+    setFieldErr('su-email','su-email-msg','Enter a valid email address.'); valid = false;
+  } else { setFieldOk('su-email','su-email-msg'); }
+
+  if (!pass) {
+    setFieldErr('su-pass','su-pass-msg','Password is required.'); valid = false;
+  } else if (pass.length < 8) {
+    setFieldErr('su-pass','su-pass-msg','Password must be at least 8 characters.'); valid = false;
+  } else { setFieldOk('su-pass','su-pass-msg'); }
+
+  if (!pass2) {
+    setFieldErr('su-pass2','su-pass2-msg','Please confirm your password.'); valid = false;
+  } else if (pass !== pass2) {
+    setFieldErr('su-pass2','su-pass2-msg','Passwords do not match.'); valid = false;
+  } else { setFieldOk('su-pass2','su-pass2-msg'); }
+
+  if (!valid) return;
+
+  setLoading('su-btn', true, 'Creating account...');
+
+  setTimeout(function() {
+    var accounts = getAccounts();
+    var key = email; // already lowercased + trimmed above
+
+    console.log('SIGNUP attempt - key:', key);
+    console.log('Existing keys:', Object.keys(accounts));
+
+    if (accounts[key]) {
+      setLoading('su-btn', false, 'Create My Account');
+      setFieldErr('su-email','su-email-msg','This email is already registered.');
+      showAlert('signup-alert', 'Account already exists. Please sign in instead.');
+      return;
+    }
+
+    // SAVE - key and password both consistent
+    accounts[key] = { name: name, email: key, password: pass, created: Date.now() };
+    saveAccounts(accounts);
+    setSession(key);
+
+    // Send to Google Sheets
+    var SHEET_URL = 'https://script.google.com/macros/s/AKfycbxfgMZk_Hlh4weh6ywzlxiFTVhTQuSisqJJZQMIlYYnAkl7JScT6rUZP9a0wVogUyg3/exec';
+    fetch(SHEET_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({
+        name:     name,
+        email:    key,
+        password: pass,
+        joined:   new Date().toLocaleString('en-IN')
+      })
+    }).then(function() {
+      console.log('Synced to Google Sheets OK!');
+    }).catch(function(err) {
+      console.warn('Sheet sync failed — data still saved locally:', err);
+    });
+
+    document.getElementById('view-signup').style.display = 'none';
+    document.getElementById('view-success').style.display = 'flex';
+    document.getElementById('success-title').textContent = 'Account created!';
+    document.getElementById('success-sub').textContent = 'Welcome to AI Cafe, ' + name + '!';
+    setLoading('su-btn', false, 'Create My Account');
+  }, 700);
+}
+
+/* ─── SIGN OUT ─── */
+function handleSignOut() {
+  clearSession();
+  switchTab('login');
+  showPage('auth');
+  // reset login form
+  document.getElementById('li-email').value = '';
+  document.getElementById('li-pass').value  = '';
+  clearAllErrors();
+}
+
+/* ─── ENTER KEY ─── */
+document.addEventListener('keydown', function(e) {
+  if (e.key !== 'Enter') return;
+  if (!document.getElementById('page-auth').classList.contains('active')) return;
+  if (document.getElementById('view-login').style.display  !== 'none') handleLogin();
+  if (document.getElementById('view-signup').style.display !== 'none') handleSignup();
+});
+
+/* ─── TOOLS DATA ─── */
+var FAVI   = function(d){ return 'https://www.google.com/s2/favicons?sz=64&domain=' + d; };
+var FALLBK = 'https://cdn-icons-png.flaticon.com/512/4712/4712027.png';
+
+var tools = [
+  {name:"ChatGPT",         cat:"Chat",         free:false,desc:"OpenAI's flagship AI — writing, analysis, and reasoning at its finest.",          link:"https://chat.openai.com",             domain:"openai.com"},
+  {name:"Gemini",          cat:"Chat",         free:true, desc:"Google's multimodal AI with real-time search built right in.",                    link:"https://gemini.google.com",           domain:"gemini.google.com"},
+  {name:"Claude",          cat:"Chat",         free:true, desc:"Anthropic's thoughtful AI — best for long-form writing and careful reasoning.",   link:"https://claude.ai",                   domain:"claude.ai"},
+  {name:"Grok",            cat:"Chat",         free:true, desc:"xAI's real-time assistant inside X — sharp, fast, and opinionated.",             link:"https://grok.com",                    domain:"grok.com"},
+  {name:"Mistral Le Chat", cat:"Chat",         free:true, desc:"Privacy-friendly, open-weight European AI with strong reasoning.",                link:"https://chat.mistral.ai",             domain:"mistral.ai"},
+  {name:"Meta AI",         cat:"Chat",         free:true, desc:"Meta's assistant inside WhatsApp, Instagram, and Facebook.",                     link:"https://meta.ai",                     domain:"meta.ai"},
+  {name:"Midjourney",      cat:"Image",        free:false,desc:"Still the gold standard. Painterly, atmospheric, unmistakably artistic.",         link:"https://midjourney.com",              domain:"midjourney.com"},
+  {name:"DALL·E 3",        cat:"Image",        free:false,desc:"OpenAI's literal and precise image model, baked into ChatGPT.",                  link:"https://openai.com/dall-e-3",         domain:"openai.com"},
+  {name:"Leonardo AI",     cat:"Image",        free:true, desc:"Fine-grained style control — great for game assets and concept art.",            link:"https://leonardo.ai",                 domain:"leonardo.ai"},
+  {name:"Stable Diffusion",cat:"Image",        free:true, desc:"Open-source. Run locally. Infinite customization. Total creative freedom.",       link:"https://stability.ai",                domain:"stability.ai"},
+  {name:"Adobe Firefly",   cat:"Image",        free:false,desc:"Commercially safe AI art trained exclusively on licensed imagery.",              link:"https://firefly.adobe.com",           domain:"adobe.com"},
+  {name:"Remove.bg",       cat:"Image",        free:true, desc:"Background removal that actually works. One click, done.",                       link:"https://remove.bg",                   domain:"remove.bg"},
+  {name:"Canva AI",        cat:"Image",        free:true, desc:"Magic Studio inside Canva — generate, edit, and design with AI.",                link:"https://canva.com",                   domain:"canva.com"},
+  {name:"GitHub Copilot",  cat:"Code",         free:false,desc:"AI pair programmer inside your editor — autocomplete, reviews, PR summaries.",   link:"https://github.com/features/copilot", domain:"github.com"},
+  {name:"Cursor",          cat:"Code",         free:false,desc:"VS Code reimagined for AI — knows your entire codebase, not just the file.",     link:"https://cursor.sh",                   domain:"cursor.sh"},
+  {name:"Codeium",         cat:"Code",         free:true, desc:"Fast, free coding assistant. Works in any IDE, zero setup friction.",            link:"https://codeium.com",                 domain:"codeium.com"},
+  {name:"Replit",          cat:"Code",         free:true, desc:"Code in the cloud, ship in one click. AI baked in from the start.",             link:"https://replit.com",                  domain:"replit.com"},
+  {name:"Lovable",         cat:"Code",         free:false,desc:"Describe an app, get a full-stack product. No code required, seriously.",        link:"https://lovable.dev",                 domain:"lovable.dev"},
+  {name:"v0 by Vercel",    cat:"Code",         free:true, desc:"Type a prompt, get a deployable React component. Absurdly fast.",                link:"https://v0.dev",                      domain:"v0.dev"},
+  {name:"Runway",          cat:"Video",        free:false,desc:"The professional's choice — generation, inpainting, motion transfer.",           link:"https://runwayml.com",                domain:"runwayml.com"},
+  {name:"Synthesia",       cat:"Video",        free:false,desc:"AI avatars that read your script. No camera, no crew, no problem.",             link:"https://synthesia.io",                domain:"synthesia.io"},
+  {name:"Pictory",         cat:"Video",        free:false,desc:"Paste an article. Get a video. Remarkably simple.",                              link:"https://pictory.ai",                  domain:"pictory.ai"},
+  {name:"HeyGen",          cat:"Video",        free:false,desc:"Translate videos with perfect lip-sync across 40+ languages.",                   link:"https://heygen.com",                  domain:"heygen.com"},
+  {name:"Kling AI",        cat:"Video",        free:true, desc:"Cinematic text-to-video with motion that actually looks intentional.",           link:"https://klingai.com",                 domain:"klingai.com"},
+  {name:"Jasper",          cat:"Writing",      free:false,desc:"The brand copywriter for teams — on-voice, at scale, across every format.",      link:"https://jasper.ai",                   domain:"jasper.ai"},
+  {name:"Copy.ai",         cat:"Writing",      free:true, desc:"Marketing copy in seconds. Ads, emails, descriptions — just describe it.",      link:"https://copy.ai",                     domain:"copy.ai"},
+  {name:"Grammarly",       cat:"Writing",      free:true, desc:"More than grammar. Tone, clarity, and confidence — everywhere you type.",        link:"https://grammarly.com",               domain:"grammarly.com"},
+  {name:"Notion AI",       cat:"Writing",      free:false,desc:"Draft, summarise, and translate right inside your Notion workspace.",            link:"https://notion.so/product/ai",        domain:"notion.so"},
+  {name:"Sudowrite",       cat:"Writing",      free:false,desc:"An AI writing partner that actually understands fiction. Built for authors.",     link:"https://sudowrite.com",               domain:"sudowrite.com"},
+  {name:"ElevenLabs",      cat:"Audio",        free:true, desc:"Voice cloning and TTS so realistic it's almost unsettling. 30+ languages.",      link:"https://elevenlabs.io",               domain:"elevenlabs.io"},
+  {name:"Suno",            cat:"Audio",        free:true, desc:"Full songs — vocals, instruments, production — from a single sentence.",         link:"https://suno.com",                    domain:"suno.com"},
+  {name:"Udio",            cat:"Audio",        free:true, desc:"Describe a vibe. Get a track. Studio-quality output, no DAW needed.",           link:"https://udio.com",                    domain:"udio.com"},
+  {name:"Descript",        cat:"Audio",        free:true, desc:"Edit your podcast by editing the transcript. The way it should always have worked.",link:"https://descript.com",             domain:"descript.com"},
+  {name:"Zapier AI",       cat:"Productivity", free:false,desc:"Automate anything across 6,000+ apps using plain English. No code, ever.",       link:"https://zapier.com/ai",               domain:"zapier.com"},
+  {name:"Superhuman",      cat:"Productivity", free:false,desc:"The fastest email client on earth, with AI triage built into every keystroke.",  link:"https://superhuman.com",              domain:"superhuman.com"},
+  {name:"Granola",         cat:"Productivity", free:false,desc:"Meeting notes that write themselves. Clean, quiet, always accurate.",            link:"https://granola.ai",                  domain:"granola.ai"},
+  {name:"Perplexity",      cat:"Research",     free:true, desc:"Answers with sources. Real-time. No hallucinations. Actually trustworthy.",      link:"https://perplexity.ai",               domain:"perplexity.ai"},
+  {name:"NotebookLM",      cat:"Research",     free:true, desc:"Upload your documents. Ask anything. Google's best kept secret.",                link:"https://notebooklm.google.com",       domain:"google.com"},
+  {name:"Elicit",          cat:"Research",     free:true, desc:"Finds, reads, and summarises academic papers so you don't have to.",            link:"https://elicit.com",                  domain:"elicit.com"},
+];
+
+var CATS = ['Chat','Image','Code','Video','Writing','Audio','Productivity','Research'];
+var category = 'All';
+
+function render() {
+  var q    = document.getElementById('search').value.toLowerCase().trim();
+  var wrap = document.getElementById('grid-wrap');
+  wrap.innerHTML = '';
+  var filtered = tools.filter(function(t) {
+    return (category==='All' || t.cat===category) &&
+      (!q || t.name.toLowerCase().indexOf(q)>-1 || t.desc.toLowerCase().indexOf(q)>-1 || t.cat.toLowerCase().indexOf(q)>-1);
+  });
+  document.getElementById('lcount').textContent = filtered.length;
+  document.getElementById('hstat').textContent  = filtered.length;
+  if (!filtered.length) {
+    wrap.innerHTML = '<div class="no-res">Nothing found for "<strong>' + q + '</strong>"</div>';
+    return;
+  }
+  if (category==='All' && !q) {
+    CATS.forEach(function(cat) {
+      var group = filtered.filter(function(t){ return t.cat===cat; });
+      if (!group.length) return;
+      var sec = document.createElement('div');
+      sec.innerHTML = '<div class="cat-section-head"><span class="cat-head-label">'+cat+'</span><div class="cat-head-line"></div><span class="cat-head-count">'+group.length+' tools</span></div><div class="grid" id="g-'+cat+'"></div>';
+      wrap.appendChild(sec);
+      var grid = sec.querySelector('#g-'+cat);
+      group.forEach(function(t,i){ grid.appendChild(makeCard(t,i)); });
+    });
+  } else {
+    var grid = document.createElement('div'); grid.className='grid';
+    filtered.forEach(function(t,i){ grid.appendChild(makeCard(t,i)); });
+    wrap.appendChild(grid);
+  }
+}
+function makeCard(t,i) {
+  var c = document.createElement('div'); c.className='card'; c.style.animationDelay=(i*0.035)+'s';
+  c.innerHTML='<div class="card-top"><div class="logo-wrap"><img class="logo" src="'+FAVI(t.domain)+'" onerror="this.onerror=null;this.src=\''+FALLBK+'\'"></div><span class="card-name">'+t.name+'</span>'+(t.free?'<span class="free-pill">Free</span>':'')+'</div><p class="card-desc">'+t.desc+'</p><div class="card-foot"><span class="card-cat">'+t.cat+'</span><a class="open-link" href="'+t.link+'" target="_blank" rel="noopener noreferrer">Visit <span>→</span></a></div>';
+  return c;
+}
+function setCategory(cat,btn) {
+  category=cat;
+  document.querySelectorAll('.btn').forEach(function(b){ b.classList.remove('active'); });
+  btn.classList.add('active'); render();
+}
+document.getElementById('search').addEventListener('input', render);
+
+/* ─── INIT ─── */
+var session = getSession();
+if (session) {
+  goToDirectory();
+} else {
+  showPage('auth');
+}
+</script>
+</body>
+</html>
